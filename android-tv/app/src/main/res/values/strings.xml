@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Replace with your desired TV app display name -->
+    <string name="app_name">FlixStream</string>
+    <string name="loading_text">Loading FlixStream…</string>
+    <string name="offline_title">No Internet Connection</string>
+    <string name="offline_subtitle">Check your Wi-Fi or Ethernet connection, then press OK on Retry to reload.</string>
+    <string name="retry_button">Retry</string>
+</resources>
