@@ -49,7 +49,8 @@ jobs:
             SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
             if [ -n "$SDKMANAGER" ]; then
               chmod +x "$SDKMANAGER" || true
-              "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+              { yes || true; } | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+              { yes || true; } | "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
             fi
           fi
 
@@ -60,7 +61,7 @@ jobs:
 
       - name: Build Debug APK
         working-directory: android-tv
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Copy APK to friendly filename
         run: |
@@ -75,11 +76,12 @@ jobs:
           retention-days: 30
 
       - name: Publish APK to GitHub Release (latest)
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: FlixStream TV Latest APK
-          make_latest: true
+          make_latest: "true"
           body: Automated Android TV APK build. Download `FlixStream-TV.apk` directly or turn the release download URL into a QR code for your phone.
           files: release-apk/FlixStream-TV.apk
         env:
