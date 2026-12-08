@@ -40,20 +40,36 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Build Debug APK
-        working-directory: android-tv
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Decode optional Release Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/release-keystore.jks
+            echo "ANDROID_KEYSTORE_PATH=/tmp/release-keystore.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          fi
 
-      - name: Copy APK to friendly filename
+      - name: Build Signed Release & Debug APKs
+        working-directory: android-tv
+        run: gradle assembleRelease assembleDebug --no-daemon --stacktrace
+
+      - name: Copy APKs to friendly filenames
         run: |
           mkdir -p release-apk
-          cp android-tv/app/build/outputs/apk/debug/app-debug.apk release-apk/FlixStream-TV.apk
+          cp android-tv/app/build/outputs/apk/release/app-release.apk release-apk/FlixStream-TV.apk
+          cp android-tv/app/build/outputs/apk/debug/app-debug.apk release-apk/FlixStream-TV-debug.apk
 
-      - name: Upload APK as GitHub Actions Artifact
+      - name: Upload APKs as GitHub Actions Artifact
         uses: actions/upload-artifact@v4
         with:
           name: FlixStream-TV-APK
-          path: release-apk/FlixStream-TV.apk
+          path: release-apk/*.apk
           retention-days: 30
 
       - name: Publish APK to GitHub Release (latest)
@@ -63,7 +79,9 @@ jobs:
           tag_name: latest
           name: FlixStream TV Latest APK
           make_latest: "true"
-          body: Automated Android TV APK build. Download `FlixStream-TV.apk` directly or turn the release download URL into a QR code for your phone.
-          files: release-apk/FlixStream-TV.apk
+          body: Automated Android TV APK build. Download `FlixStream-TV.apk` directly or scan its QR code from the TV App page in FlixStream.
+          files: |
+            release-apk/FlixStream-TV.apk
+            release-apk/FlixStream-TV-debug.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
